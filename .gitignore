@@ -1,0 +1,76 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Model weights and caches
+models/*
+!models/.gitkeep
+.models/
+.local-runtime/
+
+# Generated evaluation outputs
+evaluation/results/*
+!evaluation/results/.gitkeep
+runtime_workspaces/
+patch_backups/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# Local frozen copies used for staged development
+submission_baseline_*/
+
+# WSL virtual environment
+.venv-wsl/
+
+# Coverage output
+.coverage
+htmlcov/
+
+# Historical archives and temporary project files
+PREVIOUS_WORK_ARCHIVE/
+PROJECT_AUDIT_TEMP.txt
+TEMPORARY_INDEPENDENT_ENGINEER_HANDOFF.md
+project_structure.txt
+
+# Python bytecode and caches (including vendor starter kit)
+**/__pycache__/
+*.py[cod]
+
+# Generated starter-kit test runs
+vendor/starter-kit/runs/
+
+# Keep the original competition harness, candidate fixtures,
+# repository bundles, schemas, documentation and examples.
+
+# Temporary runtime workspaces
+runtime_workspaces/
+
+
+# Redundant starter-kit archive
+vendor/starter-kit-original.zip
+
+# Competition candidate data — do not publish publicly
+vendor/starter-kit/candidates/

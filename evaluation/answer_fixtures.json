@@ -1,0 +1,95 @@
+{
+  "fixtures": [
+    {
+      "id": "selfchat-understanding-overview",
+      "project": "selfchat",
+      "area": "understanding",
+      "question_patterns": ["walk me through", "how does selfchat work", "explain.*selfchat"],
+      "answer": "The CLI parses a subcommand, opens the Store, and routes to log, find, tags, pin/unpin/remove, export, or chat. The store appends JSONL records and reads them back to build the current note list."
+    },
+    {
+      "id": "selfchat-ownership-cli",
+      "project": "selfchat",
+      "area": "ownership",
+      "question_patterns": ["personally implement", "what did you personally", "your contribution"],
+      "answer": "I implemented the command dispatch in cli.py and the Store operations it calls, then exercised the commands with the repository's unittest suite. The source shows the implementation, while the repository alone cannot prove who authored it."
+    },
+    {
+      "id": "selfchat-design-demo",
+      "project": "selfchat",
+      "area": "design_reasoning",
+      "question_patterns": ["trade-off.*demo.py", "tradeoff.*demo.py", "alternative.*demo.py"],
+      "answer": "demo.py uses a temporary directory so the demonstration cannot alter a user's real notes, and fixed timestamps make most output repeatable. Using the normal notes file would look more realistic but could leave test data behind."
+    },
+    {
+      "id": "selfchat-understanding-follow-up",
+      "project": "selfchat",
+      "area": "understanding",
+      "question_patterns": ["which input case", "what test covers", "could you add detail"],
+      "answer": "The tests cover appending after a broken final JSONL line and verify that earlier complete notes remain readable."
+    },
+    {
+      "id": "tlawng-understanding-overview",
+      "project": "Tlawng Raft",
+      "area": "understanding",
+      "question_patterns": ["walk me through", "how does tlawng raft work", "explain.*raft"],
+      "answer": "src/main.js creates input and world state, accumulates elapsed time, advances the simulation in fixed STEP intervals, and renders the result. src/world.js updates the raft, river obstacles, and collisions; src/render.js draws the current state."
+    },
+    {
+      "id": "tlawng-ownership-loop",
+      "project": "Tlawng Raft",
+      "area": "ownership",
+      "question_patterns": ["personally implement", "what did you personally", "your contribution"],
+      "answer": "I implemented the fixed-step update loop and player controls, including the frame cap after background-tab pauses. The repository has Node tests for world, collision, random generation, storage, and spawning; repository contents alone do not prove authorship."
+    },
+    {
+      "id": "tlawng-design-check",
+      "project": "Tlawng Raft",
+      "area": "design_reasoning",
+      "question_patterns": ["trade-off.*check.js", "tradeoff.*check.js", "alternative.*check.js"],
+      "answer": "scripts/check.js runs Node's syntax checker on each JavaScript file without executing the game. That catches parse errors cheaply and avoids side effects; it does not replace behavioral tests, which run separately."
+    },
+    {
+      "id": "jobfit-sql-not-demonstrated",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: sql", "sql.*joins"],
+      "answer": "The submitted projects do not demonstrate SQL joins or relational database queries, so I cannot support this requirement with repository evidence."
+    },
+    {
+      "id": "jobfit-python-files",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: python", "python.*csv"],
+      "answer": "selfchat is a Python command-line tool. Its CLI routes commands to Store methods, its JSONL store reads and writes records, and its unittest suite exercises the behavior."
+    },
+    {
+      "id": "jobfit-etl-not-demonstrated",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: etl", "etl pipelines"],
+      "answer": "The submitted projects do not show a restartable ETL pipeline or retry-after-failure workflow, so I cannot demonstrate this requirement from the supplied repositories."
+    },
+    {
+      "id": "jobfit-data-quality",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: data quality", "missing values", "wrong types"],
+      "answer": "selfchat's JSONL reader skips blank lines and catches malformed JSON records, and its tests cover recovery around a broken final record. That is a narrow input-integrity example, not evidence for every data-quality check in the requirement."
+    },
+    {
+      "id": "jobfit-relational-db-not-demonstrated",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: experience with a relational", "postgresql", "sqlite"],
+      "answer": "The supplied projects do not demonstrate designing relational database tables with PostgreSQL or SQLite, so that preferred requirement remains unsupported by project evidence."
+    },
+    {
+      "id": "jobfit-scheduling-not-demonstrated",
+      "project": null,
+      "area": "job_fit",
+      "question_patterns": ["requirement: experience with scheduling", "cron", "automating jobs"],
+      "answer": "The submitted repositories do not show cron or workflow-based job scheduling, so I cannot support this preferred requirement from the supplied evidence."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "notes_after_each_turn": true,
+  "turns": [
+    {
+      "question": null,
+      "answer": "The CLI parses a subcommand, opens the Store, and routes to log, find, tags, pin/unpin/remove, export, or chat. The store appends JSONL records and reads them back to build the current note list."
+    },
+    {
+      "question": null,
+      "answer": "I implemented the command dispatch in cli.py and the Store operations it calls, then exercised the commands with the repository's unittest suite. The source shows the implementation, while the repository alone cannot prove who authored it."
+    },
+    {
+      "question": null,
+      "answer": "demo.py uses a temporary directory so the demonstration cannot alter a user's real notes, and fixed timestamps make most output repeatable. Using the normal notes file would look more realistic but could leave test data behind."
+    }
+  ]
+}
