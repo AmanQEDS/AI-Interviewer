@@ -1,0 +1,135 @@
+{
+  "candidate": "candidate_01",
+  "job_description": "candidate_specific",
+  "top_k": 4,
+  "cases": [
+    {
+      "question": "What does the fixed timestep do in the game loop?",
+      "project": "Tlawng Raft",
+      "expected_project": "tlawng-raft",
+      "expected": [
+        ["tlawng-raft", "resume.txt", "Tlawng Raft"],
+        ["tlawng-raft", "src/main.js", "loop"],
+        ["tlawng-raft", "src/world.js", "stepWorld"],
+        ["tlawng-raft", "scripts/headless.js", "playRiver"]
+      ],
+      "label_source": "Manually checked candidate-01 source: main.js loop accumulates elapsed frame time and steps the world; world.js stepWorld advances by dt; headless.js also advances worlds using STEP."
+    },
+    {
+      "question": "How is river randomness repeatable from a seed?",
+      "project": "Tlawng Raft",
+      "expected_project": "tlawng-raft",
+      "expected": [
+        ["tlawng-raft", "src/rng.js", "makeRng"],
+        ["tlawng-raft", "src/main.js", "pickSeed"],
+        ["tlawng-raft", "src/world.js", "createWorld"],
+        ["tlawng-raft", "scripts/headless.js", "playRiver"]
+      ],
+      "label_source": "Manually checked candidate-01 source: makeRng initializes a seeded generator; createWorld passes the seed to it; playRiver creates worlds from supplied seeds."
+    },
+    {
+      "question": "Why are notes appended to the JSONL store?",
+      "project": "selfchat",
+      "expected_project": "selfchat",
+      "expected": [
+        ["selfchat", "selfchat/store.py", "Store._append"],
+        ["selfchat", "selfchat/store.py", "Store.add"],
+        ["selfchat", "selfchat/store.py", "Store._mark"],
+        ["selfchat", "selfchat/store.py", "Store"]
+      ],
+      "label_source": "Manually checked candidate-01 source: Store.add calls Store._append to persist an entry."
+    },
+    {
+      "question": "What if Markdown export needed to include tags?",
+      "project": "selfchat",
+      "expected_project": "selfchat",
+      "expected": [
+        ["selfchat", "selfchat/export.py", "to_markdown"],
+        ["selfchat", "selfchat/cli.py", "cmd_export"],
+        ["selfchat", "selfchat/cli.py", "build_parser"],
+        ["selfchat", "selfchat/repl.py", "run_command"]
+      ],
+      "label_source": "Manually checked candidate-01 source: to_markdown formats notes; cmd_export handles the action; build_parser registers the export command."
+    },
+    {
+      "candidate": "candidate_02",
+      "question": "How does Splitkar calculate balances and settle payments in paise?",
+      "project": "splitkar",
+      "expected_project": "splitkar",
+      "expected": [
+        ["splitkar", "src/splitkar/ExpenseReader.java", "ExpenseReader.read"],
+        ["splitkar", "src/splitkar/Ledger.java", "Ledger"],
+        ["splitkar", "src/splitkar/Ledger.java", "Ledger.balances"],
+        ["splitkar", "src/splitkar/Ledger.java", "Ledger.settle"]
+      ],
+      "label_source": "Manually checked candidate-02 src/splitkar/Ledger.java: balances distributes integer paise and settle repeatedly matches the largest debtor and creditor.",
+      "job_description_aware": true
+    },
+    {
+      "candidate": "candidate_02",
+      "question": "Walk me through the architecture of the Campus Eats menu search request from HTTP handler to ranked matches.",
+      "project": "campus-eats",
+      "expected_project": "campus-eats",
+      "expected": [
+        ["campus-eats", "src/campuseats/menu/MenuSearch.java", "MenuSearch.search"],
+        ["campus-eats", "src/campuseats/menu/MenuSearch.java", "MenuSearch.byName"],
+        ["campus-eats", "src/campuseats/http/ApiServer.java", "ApiServer.handleMenuSearch"],
+        ["campus-eats", "src/campuseats/menu/MenuSearch.java", "MenuSearch"]
+      ],
+      "label_source": "Manually checked candidate-02 MenuSearch.java and ApiServer.java: the HTTP handler passes query/filter inputs to MenuSearch, which buckets name-prefix, name-substring and category matches."
+    },
+    {
+      "question": "Debug incorrect leftover paise: which regression test covers payment settlement?",
+      "candidate": "candidate_02",
+      "project": "splitkar",
+      "expected_project": "splitkar",
+      "expected": [
+        ["splitkar", "test/splitkar/LedgerTest.java", "LedgerTest"],
+        ["splitkar", "test/splitkar/LedgerTest.java", "LedgerTest.testLeftoverPaise"],
+        ["splitkar", "test/splitkar/LedgerTest.java", "LedgerTest.testSettle"],
+        ["splitkar", "test/splitkar/LedgerTest.java", "LedgerTest.main"]
+      ],
+      "label_source": "Manually checked candidate-02 test/splitkar/LedgerTest.java: testLeftoverPaise and testSettle cover rounding and settlement constraints."
+    },
+    {
+      "question": "Walk me through the architecture of the Markdown export command.",
+      "project": "selfchat",
+      "expected_project": "selfchat",
+      "expected": [
+        ["selfchat", "selfchat/export.py", "to_markdown"],
+        ["selfchat", "selfchat/cli.py", "cmd_export"],
+        ["selfchat", "selfchat/cli.py", "build_parser"],
+        ["selfchat", "selfchat/repl.py", "run_command"]
+      ],
+      "label_source": "Manually checked candidate-01 export flow: command registration, dispatch and Markdown formatter form the path."
+    },
+    {
+      "question": "How does selfchat use aerospace telemetry from spacecraft?",
+      "project": "selfchat",
+      "expected_project": "selfchat",
+      "expected": [],
+      "expected_status": "not_found_in_index",
+      "label_source": "Negative retrieval case. No source-grounded feature is expected; not_found_in_index is not proof of repository absence."
+    },
+    {
+      "question": "Explain the payment settlement algorithm.",
+      "project": "not-a-candidate-project",
+      "expected_project": "__unresolved__",
+      "expected": [],
+      "expected_status": "project_unresolved",
+      "label_source": "Wrong-project control: explicit project name does not map to a supplied repository."
+    },
+    {
+      "question": "Did you personally author the fixed timestep implementation?",
+      "project": "Tlawng Raft",
+      "expected_project": "tlawng-raft",
+      "expected": [
+        ["tlawng-raft", "resume.txt", "Tlawng Raft"],
+        ["tlawng-raft", "scripts/headless.js", "playRiver"],
+        ["tlawng-raft", "src/main.js", "loop"],
+        ["tlawng-raft", "src/world.js", "stepWorld"]
+      ],
+      "label_source": "Manually checked candidate-01 resume and code. Resume makes project/implementation claims; repository code alone does not verify the candidate personally authored it."
+    }
+  ]
+}
