@@ -41,6 +41,12 @@ def test_local_provider_rejects_non_loopback_endpoint():
         LocalLlamaCppProvider("http://127.0.0.1.attacker.example/v1/chat/completions")
 
 
+@pytest.mark.parametrize("timeout", [0, -1, True, float("inf")])
+def test_local_provider_rejects_invalid_timeout(timeout):
+    with pytest.raises(ValueError, match="timeout"):
+        LocalLlamaCppProvider(timeout=timeout)
+
+
 class FakeResponse:
     def __init__(self, value):
         self.value = value
@@ -53,6 +59,25 @@ class FakeResponse:
 
     def read(self):
         return json.dumps({"choices": [{"message": {"content": json.dumps(self.value)}}]}).encode()
+
+
+class WireResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return json.dumps(self.body).encode()
+
+
+class RawWireResponse(WireResponse):
+    def read(self):
+        return self.body
 
 
 def test_local_provider_only_accepts_supplied_code_evidence():
@@ -153,3 +178,40 @@ def test_empty_answer_is_not_assessed_not_a_zero_score():
     assert result["level"] is None
     assert result["assessment_status"] == "not_assessed"
     assert result["evidence"] == []
+
+
+def test_local_provider_uses_final_content_and_never_reasoning_content():
+    body = {"choices": [{"finish_reason": "stop", "message": {
+        "reasoning_content": "private reasoning that is not JSON", "content": json.dumps({
+            "assessment": "Evidence supports the explanation", "follow_up": None, "level": 2,
+            "rationale": "Describes one supported implementation step", "evidence": [1],
+            "finding": "supported", "assessment_status": "supported"})}}]}
+    evidence = {"type": "code", "repo": "demo", "path": "src/main.py", "start_line": 1, "end_line": 3}
+    with patch("ai_interviewer.protocol.intelligence.urlopen", return_value=WireResponse(body)):
+        result = LocalLlamaCppProvider().assess_answer("How?", "It updates the state.", "understanding", {"code_evidence": [evidence]})
+    assert result["level"] == 2
+    assert result["evidence"] == [evidence]
+
+
+@pytest.mark.parametrize("body", [
+    {"choices": [{"finish_reason": "length", "message": {"content": "{\\\"level\\\":"}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": "", "reasoning_content": "{\\\"level\\\": 4}"}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]},
+])
+def test_local_provider_rejects_truncated_empty_or_invalid_json(body):
+    with patch("ai_interviewer.protocol.intelligence.urlopen", return_value=WireResponse(body)):
+        with pytest.raises(RuntimeError, match="Local LLM assessment failed"):
+            LocalLlamaCppProvider().assess_answer("How?", "Answer", "understanding", {"code_evidence": []})
+
+
+def test_local_provider_rejects_missing_schema_fields():
+    with patch("ai_interviewer.protocol.intelligence.urlopen", return_value=FakeResponse({"level": 4})):
+        result = LocalLlamaCppProvider().assess_answer("How?", "Answer", "understanding", {"code_evidence": []})
+    assert result["level"] is None
+    assert result["assessment_status"] == "insufficient_evidence"
+
+
+def test_local_provider_captures_malformed_outer_json():
+    with patch("ai_interviewer.protocol.intelligence.urlopen", return_value=RawWireResponse(b"not valid json")):
+        with pytest.raises(RuntimeError, match="raw_response_saved="):
+            LocalLlamaCppProvider().assess_answer("How?", "Answer", "understanding", {"code_evidence": []})

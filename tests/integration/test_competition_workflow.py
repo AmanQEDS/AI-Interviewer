@@ -268,3 +268,26 @@ def test_ranking_remains_repeatable_and_uses_evidence_backed_job_fit(tmp_path):
     second = interviewer.rank({"path": str(tmp_path / "job.md")}, list(reversed(reports)))
     assert first == second
     assert [item["candidate"] for item in first["ranking"]] == ["candidate_a", "candidate_b"]
+
+
+def test_ranking_orders_controlled_levels_and_ignores_contradictory_numeric_levels(tmp_path):
+    interviewer = _interviewer(tmp_path)
+    requirement = interviewer.requirements[0]
+    code = {"type": "code", "repo": "tiny-app", "path": "app.py", "start_line": 1, "end_line": 2}
+
+    def candidate(name, level=None, status="supported", evidence=True):
+        paired = ([{"type": "answer", "turn": 1, "quote": "explains CSV transformation"}, code] if evidence else [])
+        fit = [{"requirement_id": requirement["id"], "requirement": requirement["requirement"],
+                "level": level, "assessment_status": status, "evidence": paired}]
+        return {"candidate": name, "report": {"verdict": "Inconclusive", "projects": [], "skills": {}, "job_fit": fit}}
+
+    reports = [candidate("strong", 4), candidate("moderate", 3), candidate("weak", 1),
+               candidate("insufficient", None, "insufficient_evidence", evidence=False),
+               candidate("contradicted", 4, "contradicted"),
+               candidate("tie_b", 2), candidate("tie_a", 2)]
+    ranking = interviewer.rank({"path": str(tmp_path / "job.md")}, reports)["ranking"]
+    ordered = [item["candidate"] for item in ranking]
+    self_order = [ordered.index(name) for name in ("strong", "moderate", "weak", "insufficient")]
+    assert self_order == sorted(self_order)
+    assert ordered.index("contradicted") > ordered.index("weak")
+    assert ordered.index("tie_a") < ordered.index("tie_b")

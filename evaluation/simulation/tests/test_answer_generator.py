@@ -68,12 +68,22 @@ class AnswerGeneratorTests(TestCase):
         self.assertEqual(result.requested_provider, "local_llm")
         self.assertIn("TimeoutError", result.fallback_reason)
 
+    def test_local_llm_empty_final_content_does_not_use_reasoning_text(self):
+        generator = AnswerGenerator(use_local_llm=True)
+        generator.last_raw_response = {"choices": [{"message": {"content": "", "reasoning_content": "Answer-like text"},
+                                                     "finish_reason": "stop"}], "usage": {"completion_tokens": 512}}
+        with patch.object(generator, "_local_answer", side_effect=ValueError("Local model returned empty final content")):
+            result = generator.generate_result("How does selfchat store notes?", self.profile, InterviewMemory(),
+                                               AnswerStyle.STRONG, project="selfchat")
+        self.assertEqual(result.answer_provider, "deterministic_fallback")
+        self.assertIn("raw_response_saved=", result.fallback_reason)
+
     def test_local_llm_answer_needs_reference_and_excerpt_terms(self):
         generator = AnswerGenerator(use_local_llm=True)
         with patch.object(generator, "_local_answer", return_value="selfchat/store.py proves I implemented a distributed database."):
             result = generator.generate_result("How does selfchat store notes?", self.profile, InterviewMemory(), AnswerStyle.STRONG, project="selfchat")
         self.assertEqual(result.answer_provider, "deterministic_fallback")
-        self.assertEqual(result.fallback_reason, "evidence_reference_check_failed")
+        self.assertTrue(result.fallback_reason.startswith("evidence_reference_check_failed"))
 
     def test_retrieval_is_project_scoped_and_downgrades_imports(self):
         raft = ProjectInfo(name="Tlawng Raft", repository="tlawng-raft", language="javascript", build_status="success",
@@ -128,6 +138,8 @@ class AnswerGeneratorTests(TestCase):
             AnswerGenerator(use_local_llm=True, endpoint="https://example.org/v1/chat/completions")
         with self.assertRaises(ValueError):
             AnswerGenerator(use_local_llm=True, endpoint="http://user:pass@127.0.0.1:8080/v1/chat/completions")
+        with self.assertRaises(ValueError):
+            AnswerGenerator(use_local_llm=True, timeout=float("inf"))
 
     def test_profile_summary_does_not_dump_resume_or_job_description(self):
         summary = self.profile.to_dict()

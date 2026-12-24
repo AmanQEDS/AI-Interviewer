@@ -2,9 +2,11 @@
 
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from evaluation.simulation.answer_profiles import AnswerStyle
 from evaluation.simulation.runner import run_simulation
+from ai_interviewer.protocol.intelligence import LocalLlamaCppProvider
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -49,3 +51,15 @@ class SimulationIntegrationTests(TestCase):
         self.assertEqual(local["job_description_source"], "candidate:job_description.md")
         self.assertEqual(shared["job_description_source"], "shared:job_description.md")
         self.assertNotEqual(local["profile"]["job_description_char_count"], shared["profile"]["job_description_char_count"])
+
+    def test_local_assessment_provider_is_selected_independently(self):
+        with patch("evaluation.simulation.runner.CompetitionInterviewer") as interviewer_class:
+            interviewer_class.return_value.start.return_value = {"summary": "test"}
+            interviewer_class.return_value.suggest.return_value = {"question": None}
+            interviewer_class.return_value.report.return_value = {}
+            result = run_simulation(CANDIDATES / "candidate_01", max_questions=1,
+                                    assessment_provider="local_llm", use_local_llm=False)
+        provider = interviewer_class.call_args.kwargs["provider"]
+        self.assertIsInstance(provider, LocalLlamaCppProvider)
+        self.assertEqual(result["assessment_provider_requested"], "local_llm")
+        self.assertEqual(result["answer_generation_providers_used"], [])

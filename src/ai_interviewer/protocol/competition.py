@@ -666,6 +666,14 @@ class CompetitionInterviewer:
             report = item["report"]
             skill_levels = report.get("skills", {})
             def usable_level(entry):
+                if not isinstance(entry, dict):
+                    return 0
+                # Defensive ranking gate: a contradictory/explicitly unassessed
+                # result cannot contribute points even if an upstream producer
+                # incorrectly leaves a numeric level populated.
+                status = entry.get("assessment_status")
+                if status in {"contradicted", "insufficient_evidence", "not_assessed"} or entry.get("finding") == "contradicted":
+                    return 0
                 level = entry.get("level")
                 return level if isinstance(level, int) and not isinstance(level, bool) and level in (1, 2, 3, 4) and has_paired_evidence(entry.get("evidence", [])) else 0
             skills = {key: usable_level(skill_levels.get(key, {})) for key in ("ownership", "understanding", "design_reasoning")}

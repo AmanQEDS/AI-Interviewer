@@ -16,11 +16,14 @@ def main() -> int:
     parser.add_argument("--profile", choices=tuple(style.value for style in AnswerStyle), default="strong")
     parser.add_argument("--job-description")
     parser.add_argument("--local-llm", action="store_true", help="Use the explicitly local loopback llama.cpp endpoint for answer generation.")
+    parser.add_argument("--assessment-provider", choices=("deterministic", "local_llm"), default="deterministic",
+                        help="Choose the interviewer assessment provider independently from candidate-answer generation.")
     parser.add_argument("--max-questions", type=int, default=10)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     result = run_simulation(args.candidate, mode=args.mode, style=args.profile,
                             job_description_path=args.job_description, use_local_llm=args.local_llm,
+                            assessment_provider=args.assessment_provider,
                             max_questions=args.max_questions)
     output = write_result(result, args.out)
     print(json.dumps({"output": str(output), "candidate": result["candidate"], "mode": result["mode"],

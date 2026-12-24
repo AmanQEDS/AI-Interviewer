@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from .answer_profiles import AnswerStyle, STYLE_GUIDANCE
 from .memory import InterviewMemory
 from .profile import CandidateProfile, ProjectInfo, QuestionInterpretation
+from ai_interviewer.protocol.llm_diagnostics import capture_rejected_response
 
 
 _STOPWORDS = {
@@ -180,9 +181,10 @@ class AnswerGenerator:
     def __init__(self, *, use_local_llm: bool = False, endpoint: str | None = None, timeout: float = 18.0):
         self.use_local_llm = use_local_llm
         self.endpoint = endpoint or os.getenv("AI_INTERVIEWER_LOCAL_LLM_URL", "http://127.0.0.1:8080/v1/chat/completions")
-        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
+        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be a positive number of seconds.")
         self.timeout = timeout
+        self.last_raw_response: dict | None = None
         parsed = urlsplit(self.endpoint)
         if use_local_llm and (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
                               or parsed.username or parsed.password):
@@ -578,15 +580,24 @@ class AnswerGenerator:
             return AnswerGeneration(deterministic, "deterministic_simulator", "deterministic_simulator", None, retrieval,
                                     "claim_checks_attached_not_semantic_proof", deterministic_ms, verification_ms, deterministic_checks)
         provider_started = time.perf_counter()
+        self.last_raw_response = None
         try:
             answer = self._local_answer(question, retrieval, memory, selected_style)
         except Exception as exc:
             reason = f"{type(exc).__name__}: {str(exc)[:180]}"
+            diagnostic = capture_rejected_response("candidate_answer", reason,
+                                                   self.last_raw_response or {"exception": reason},
+                                                   {"question": question[:300], "provider": "local_llm"})
+            if diagnostic:
+                reason += f"; raw_response_saved={diagnostic}"
             return AnswerGeneration(deterministic, "deterministic_fallback", "local_llm", reason, retrieval,
                                     "claim_checks_attached_not_semantic_proof", (time.perf_counter() - provider_started) * 1000,
                                     verification_ms, deterministic_checks)
         if not answer:
-            return AnswerGeneration(deterministic, "deterministic_fallback", "local_llm", "empty_response", retrieval,
+            diagnostic = capture_rejected_response("candidate_answer", "empty_final_content", self.last_raw_response or {},
+                                                   {"question": question[:300], "provider": "local_llm"})
+            reason = f"empty_response; raw_response_saved={diagnostic}" if diagnostic else "empty_response"
+            return AnswerGeneration(deterministic, "deterministic_fallback", "local_llm", reason, retrieval,
                                     "claim_checks_attached_not_semantic_proof", (time.perf_counter() - provider_started) * 1000,
                                     verification_ms, deterministic_checks)
         check_started = time.perf_counter()
@@ -596,6 +607,10 @@ class AnswerGenerator:
         elapsed_verification = (time.perf_counter() - check_started) * 1000
         if not reference_ok or has_unverified:
             reason = "claim_support_check_failed" if reference_ok else "evidence_reference_check_failed"
+            diagnostic = capture_rejected_response("candidate_answer", reason, self.last_raw_response or {"content": answer},
+                                                   {"question": question[:300], "provider": "local_llm"})
+            if diagnostic:
+                reason += f"; raw_response_saved={diagnostic}"
             return AnswerGeneration(deterministic, "deterministic_fallback", "local_llm", reason, retrieval,
                                     "failed_reference_or_claim_support_check", (time.perf_counter() - provider_started) * 1000,
                                     verification_ms + elapsed_verification, deterministic_checks)
@@ -619,10 +634,34 @@ class AnswerGenerator:
                       "State when a rationale is not documented.", "Do not imply evidence is absent merely because retrieval is incomplete.",
                       "Return a natural first-person plain text response, no markdown fences."],
         }
-        payload = {"model": os.getenv("AI_INTERVIEWER_LOCAL_MODEL", "local"), "temperature": 0, "seed": 0, "max_tokens": 220,
+        payload = {"model": os.getenv("AI_INTERVIEWER_LOCAL_MODEL", "local"), "temperature": 0, "seed": 0, "max_tokens": 512,
+                   "chat_template_kwargs": {"enable_thinking": False},
                    "messages": [{"role": "system", "content": "You are simulating a candidate, not evaluating one. Answer conversationally and do not invent facts."},
                                 {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)}]}
         request = Request(self.endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
         with urlopen(request, timeout=self.timeout) as response:
-            result = json.loads(response.read().decode("utf-8"))
-        return _plain_text(result["choices"][0]["message"]["content"])
+            raw_body = response.read()
+        try:
+            result = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            self.last_raw_response = {"raw_body": raw_body[:50_000].decode("utf-8", errors="replace")}
+            raise ValueError(f"Local model response was not valid JSON: {exc}") from exc
+        self.last_raw_response = {"choices": result.get("choices"), "usage": result.get("usage"),
+                                  "model": result.get("model"), "id": result.get("id")}
+        choices = result.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("Local model response has no completion choice")
+        choice = choices[0]
+        message = choice.get("message")
+        if not isinstance(message, dict):
+            raise ValueError("Local model response has no assistant message")
+        content = message.get("content")
+        if isinstance(content, list):
+            content = "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+        if choice.get("finish_reason") in {"length", "max_tokens"}:
+            raise ValueError("Local model answer was truncated by its token limit")
+        if not isinstance(content, str) or not content.strip():
+            # reasoning_content is deliberately diagnostic-only and is never
+            # mistaken for the candidate's final answer.
+            raise ValueError("Local model returned empty final content")
+        return _plain_text(content)

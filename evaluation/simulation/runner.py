@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ai_interviewer.preparation.competition_input import load_candidate
 from ai_interviewer.protocol.competition import CompetitionInterviewer
-from ai_interviewer.protocol.intelligence import DeterministicProvider
+from ai_interviewer.protocol.intelligence import DeterministicProvider, LocalLlamaCppProvider
 from ai_interviewer.repository.repository_importer import import_repositories
 
 from .answer_generator import AnswerGenerator
@@ -30,10 +30,13 @@ def _start_inputs(candidate, imported, job_description_path: Path | None):
 
 
 def run_simulation(candidate_dir: str | Path, *, mode: str = "ai_only", style: AnswerStyle | str = AnswerStyle.STRONG,
-                   job_description_path: str | Path | None = None, use_local_llm: bool = False, max_questions: int = 10) -> dict:
+                   job_description_path: str | Path | None = None, use_local_llm: bool = False,
+                   assessment_provider: str = "deterministic", max_questions: int = 10) -> dict:
     """Run one simulated interview and return a JSON-compatible transcript/report."""
     if mode not in {"ai_only", "copilot"}:
         raise ValueError("mode must be 'ai_only' or 'copilot'.")
+    if assessment_provider not in {"deterministic", "local_llm"}:
+        raise ValueError("assessment_provider must be 'deterministic' or 'local_llm'.")
     if isinstance(max_questions, bool) or not isinstance(max_questions, int) or not 1 <= max_questions <= 10:
         raise ValueError("max_questions must be an integer from 1 through 10.")
     style = AnswerStyle(style)
@@ -59,7 +62,8 @@ def run_simulation(candidate_dir: str | Path, *, mode: str = "ai_only", style: A
         resume, repos, job, builds = _start_inputs(candidate, imported, shared_jd)
         # Keep the system under evaluation independent from optional live inference.
         # `--local-llm` controls only simulated-candidate answer generation.
-        interviewer = CompetitionInterviewer(provider=DeterministicProvider())
+        interviewer_provider = LocalLlamaCppProvider() if assessment_provider == "local_llm" else DeterministicProvider()
+        interviewer = CompetitionInterviewer(provider=interviewer_provider)
         brief = interviewer.start(resume, repos, job, builds, mode)
         for turn_number in range(1, max_questions + 1):
             suggestion = interviewer.suggest()
@@ -103,7 +107,10 @@ def run_simulation(candidate_dir: str | Path, *, mode: str = "ai_only", style: A
             "interviewer_assessment_providers_used": assessment_providers,
             "indexing_ms": indexing_ms,
             "indexing_status": {project.repository: project.indexing_status for project in profile.projects},
-            "evaluation_note": "The interviewer uses DeterministicProvider in this simulator. Its null skill levels mean not scored; they do not classify the simulated candidate as weak.",
+            "assessment_provider_requested": assessment_provider,
+            "evaluation_note": ("The interviewer uses DeterministicProvider in this simulator. Its null skill levels mean not scored; they do not classify the simulated candidate as weak."
+                                if assessment_provider == "deterministic" else
+                                "The interviewer uses the explicitly requested local llama.cpp provider. Provider use is independent from simulated-candidate answer generation."),
             "start_summary": brief.get("summary"), "profile": profile.to_dict(), "turns": turns, "report": report}
 
 
